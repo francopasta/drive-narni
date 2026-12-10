@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drive Regno Verde</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f4f6f9;
+  color: #202124;
+}
+
+header {
+  background: #1a73e8;
+  color: white;
+  padding: 20px;
+  font-size: 23px;
+  font-weight: bold;
+}
+
+main {
+  max-width: 1000px;
+  margin: auto;
+  padding: 15px;
+}
+
+#path {
+  margin: 15px 0;
+  overflow-wrap: anywhere;
+}
+
+#search {
+  width: 100%;
+  padding: 14px;
+  margin-bottom: 15px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  font-size: 16px;
+}
+
+#back {
+  padding: 12px 18px;
+  background: white;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 16px;
+}
+
+#list {
+  background: white;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 17px 14px;
+  width: 100%;
+  background: white;
+  border: none;
+  border-bottom: 1px solid #e5e5e5;
+  color: #202124;
+  text-decoration: none;
+  text-align: left;
+  cursor: pointer;
+  font-size: 16px;
+}
+
+.item:hover {
+  background: #e8f0fe;
+}
+
+.icon {
+  font-size: 25px;
+  flex-shrink: 0;
+}
+
+.name {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.arrow {
+  color: #888;
+  font-size: 22px;
+}
+
+#status {
+  color: #666;
+  padding: 12px 0;
+  font-size: 14px;
+}
+
+/* VISUALIZZATORE MULTIMEDIALE */
+
+#viewer {
+  position: fixed;
+  inset: 0;
+  background: #111;
+  color: white;
+  z-index: 9999;
+  display: none;
+  flex-direction: column;
+}
+
+#viewer.active {
+  display: flex;
+}
+
+.viewer-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: #202124;
+}
+
+#viewerTitle {
+  flex: 1;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+}
+
+.viewer-button {
+  background: #383838;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 15px;
+  font-size: 22px;
+  cursor: pointer;
+}
+
+.viewer-button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+#mediaArea {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#mediaFrame {
+  width: 100%;
+  height: 100%;
+  border: none;
+  background: #111;
+}
+
+.viewer-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 25px;
+  padding: 14px;
+  background: #202124;
+  touch-action: pan-y;
+}
+
+#counter {
+  min-width: 70px;
+  text-align: center;
+}
+
+#swipeArea {
+  padding: 12px;
+  color: #ccc;
+  font-size: 12px;
+  text-align: center;
+  background: #202124;
+  touch-action: pan-y;
+}
+
+#originalLink {
+  color: white;
+  text-decoration: none;
+  font-size: 24px;
+}
+
+@media (max-width: 600px) {
+   {
+    padding: 16px;
+    font-size: 20px;
+  }
+
+  .item {
+    padding: 15px 12px;
+  }
+
+  .viewer-top {
+    padding: 8px;
+  }
+
+  .viewer-button {
+    padding: 10px 13px;
+  }
+}
+  #listinoBox {
+  text-align: center;
+  margin: 15px 0;
+}
+
+#listinoBox img {
+  display: block;
+  width: 100%;
+  max-width: 500px;
+  height: auto;
+  margin: 0 auto;
+  border-radius: 8px;
+}
+</style>
+</head>
+
+<body>
+
+<header>Regno Verde</header>
+
+  <div style="padding: 20px; text-align: center;
+background: white; font-size: 18px; color: #333;">
+
+  <b>In caso di errore nell'apertura dei video, è possibile scaricarli ed aprirli nel proprio dispositivo
+  <br><br>
+  Per ordinare foto e video scrivere via whatsapp al +39 3382246112</b>
+
+</div>
+
+<main>
+
+<button id="back" onclick="goBack()" hidden>
+  ← Indietro
+</button>
+
+<div id="path"></div>
+  <div id="listinoBox" hidden>
+  <img id="listinoImg" alt="Listino prezzi">
+</div>
+
+<input
+  id="search"
+  type="search"
+  placeholder="Cerca nella cartella..."
+  oninput="render()"
+>
+
+<div id="status"></div>
+<div id="list"></div>
+
+</main>
+
+<!-- VISUALIZZATORE -->
+
+<div id="viewer" role="dialog" aria-modal="true"
+     aria-label="Visualizzatore multimediale">
+
+  <div class="viewer-top">
+
+    <button class="viewer-button"
+            onclick="closeViewer()"
+            aria-label="Chiudi">✕</button>
+
+    <div id="viewerTitle"></div>
+
+    <button class="viewer-button"
+        onclick="shareFile()"
+        style="font-size: 13px; padding: 10px 8px;"
+        aria-label="Condividi"
+        title="Condividi">Condividi</button>
+
+    
+    <button class="viewer-button"
+            onclick="toggleFullscreen()"
+            aria-label="Schermo intero">⛶</button>
+
+  </div>
+
+  <div id="mediaArea">
+    <iframe
+      id="mediaFrame"
+      title="Anteprima file"
+      allow="autoplay; fullscreen"
+      allowfullscreen>
+    </iframe>
+  </div>
+
+  <div id="swipeArea">
+    ← Scorri qui per cambiare foto o video →
+  </div>
+
+  <div class="viewer-bottom" id="viewerControls">
+
+    <button id="prevButton"
+            class="viewer-button"
+            onclick="previousMedia()"
+            aria-label="Precedente">❮</button>
+
+    <div id="counter"></div>
+
+    <button id="nextButton"
+            class="viewer-button"
+            onclick="nextMedia()"
+            aria-label="Successivo">❯</button>
+
+  </div>
+
+</div>
+
+<script>
+
+const WORKER_URL =
+  'https://drive-narni.francopasta.workers.dev/';
+
+const ROOT_ID =
+  '188f1cYFIXH9SOunZOozj6hPvJdXjrwfH';
+
+const FOLDER_TYPE =
+  'application/vnd.google-apps.folder';
+
+let stack = [
+  { id: ROOT_ID, name: 'Narni' }
+];
+
+let items = [];
+let mediaItems = [];
+let mediaIndex = 0;
+let requestId = 0;
+let lastFocused = null;
+
+/* CARICAMENTO CARTELLE */
+
+async function loadFolder() {
+  document.getElementById('listinoBox').hidden = true;
+document.getElementById('listinoImg').removeAttribute('src');
+
+  loadedPath = '';
+
+  const request = ++requestId;
+  const folder = stack[stack.length - 1];
+
+  items = [];
+
+  document.getElementById('search').value = '';
+  document.getElementById('list').replaceChildren();
+
+  document.getElementById('status').textContent =
+    'Caricamento in corso...';
+
+  document.getElementById('path').textContent =
+    stack.map(f => f.name).join(' / ');
+
+  document.getElementById('back').hidden =
+    stack.length === 1;
+
+  try {
+
+    let pageToken = '';
+    let results = [];
+
+    do {
+
+      const url = new URL(WORKER_URL);
+
+      url.searchParams.set('folder', folder.id);
+      url.searchParams.set('path', stack.map(f => f.id).join(','));
+
+      if (pageToken) {
+        url.searchParams.set('pageToken', pageToken);
+      }
+
+      const response = await fetch(url.toString());
+      const data = await response.json();
+
+      if (!response.ok || data.error) {
+        throw new Error(
+          typeof data.error === 'string'
+            ? data.error
+            : data.error?.message || 'Errore di caricamento'
+        );
+      }
+
+      results.push(...(data.files || []));
+
+      pageToken = data.nextPageToken || '';
+
+    } while (pageToken);
+
+    if (request !== requestId) return;
+
+    items = results.sort((a, b) => {
+
+      const af = a.mimeType === FOLDER_TYPE;
+      const bf = b.mimeType === FOLDER_TYPE;
+
+      if (af !== bf) {
+        return af ? -1 : 1;
+      }
+
+      return a.name.localeCompare(
+        b.name,
+        'it',
+        { numeric: true, sensitivity: 'base' }
+      );
+
+    });
+
+        mostraListino();
+
+    render();
+
+    loadedPath = stack.map(f => f.id).join(',');
+    return true;
+
+  } catch (error) {
+
+    if (request !== requestId) return;
+
+    document.getElementById('status').textContent =
+      'Errore: ' + error.message;
+
+  }
+
+}
+
+function goBack() {
+
+  if (stack.length > 1) {
+
+    const parent = stack.slice(0, -1);
+
+    returnTo(makeUrl('', parent));
+
+  }
+
+}
+
+function openFolder(folder) {
+
+  stack.push({
+    id: folder.id,
+    name: folder.name
+  });
+
+  pushUrl(makeUrl());
+
+  loadFolder();
+
+}
+function mostraListino() {
+
+  const box = document.getElementById('listinoBox');
+  const img = document.getElementById('listinoImg');
+
+  box.hidden = true;
+  img.removeAttribute('src');
+
+  const listino = items.find(file =>
+    file.name.toLowerCase() === 'listino.jpg' &&
+    file.mimeType === 'image/jpeg'
+  );
+
+  if (!listino) return;
+
+  items = items.filter(file =>
+    file.id !== listino.id
+  );
+
+  const folder = stack[stack.length - 1];
+  const url = new URL(WORKER_URL);
+
+  url.searchParams.set('folder', folder.id);
+
+  url.searchParams.set(
+    'path',
+    stack.map(f => f.id).join(',')
+  );
+
+  url.searchParams.set('listino', listino.id);
+
+  const request = requestId;
+
+  img.onload = () => {
+    if (request === requestId) {
+      box.hidden = false;
+    }
+  };
+
+  img.onerror = () => {
+    box.hidden = true;
+  };
+
+  img.src = url.toString();
+
+}
+function isMedia(file) {
+
+  return file.mimeType.startsWith('image/') ||
+         file.mimeType.startsWith('video/');
+
+}
+
+function getIcon(file) {
+
+  if (file.mimeType === FOLDER_TYPE) return '📁';
+  if (file.mimeType === 'application/pdf') return '📕';
+  if (file.mimeType.startsWith('image/')) return '🖼️';
+  if (file.mimeType.startsWith('video/')) return '🎬';
+  if (file.mimeType.startsWith('audio/')) return '🎵';
+
+  if (
+    file.mimeType.includes('spreadsheet') ||
+    file.mimeType.includes('excel')
+  ) return '📊';
+
+  return '📄';
+
+}
+
+function originalUrl(file) {
+
+  const url = new URL(
+    file.webViewLink ||
+    'https://drive.google.com/open?id=' +
+    encodeURIComponent(file.id)
+  );
+
+  if (file.resourceKey) {
+    url.searchParams.set('resourcekey', file.resourceKey);
+  }
+
+  return url.toString();
+
+}
+
+/* VISUALIZZAZIONE ELENCO */
+
+function render() {
+
+  const search = document
+    .getElementById('search')
+    .value.toLowerCase();
+
+  const filtered = items.filter(file =>
+    file.name.toLowerCase().includes(search)
+  );
+
+  const list = document.getElementById('list');
+  list.replaceChildren();
+
+  const folders = filtered.filter(
+    f => f.mimeType === FOLDER_TYPE
+  ).length;
+
+  document.getElementById('status').textContent =
+    folders + ' cartelle · ' +
+    (filtered.length - folders) + ' file';
+
+  filtered.forEach(file => {
+
+    const isFolder = file.mimeType === FOLDER_TYPE;
+    const media = isMedia(file);
+
+    const row = document.createElement(
+      isFolder || media ? 'button' : 'a'
+    );
+
+    row.className = 'item';
+
+    const icon = document.createElement('span');
+    icon.className = 'icon';
+    icon.textContent = getIcon(file);
+
+    const name = document.createElement('span');
+    name.className = 'name';
+    name.textContent = file.name;
+
+    const arrow = document.createElement('span');
+    arrow.className = 'arrow';
+    arrow.textContent = isFolder || media ? '›' : '↗';
+
+    row.append(icon, name, arrow);
+
+    if (isFolder) {
+
+      row.onclick = () => openFolder(file);
+
+    } else if (media) {
+
+      row.onclick = () => openViewer(file);
+
+    } else {
+
+      row.href = originalUrl(file);
+      row.target = '_blank';
+      row.rel = 'noopener noreferrer';
+
+    }
+
+    list.appendChild(row);
+
+  });
+
+}
+
+/* VISUALIZZATORE FOTO E VIDEO */
+
+function openViewer(file, updateUrl = true) {
+
+  mediaItems = items.filter(isMedia);
+
+  mediaIndex = mediaItems.findIndex(
+    f => f.id === file.id
+  );
+
+  if (mediaIndex < 0) return;
+
+  lastFocused = document.activeElement;
+
+  document.getElementById('viewer')
+    .classList.add('active');
+
+  document.body.style.overflow = 'hidden';
+
+    if (updateUrl) {
+    pushUrl(makeUrl(file.id));
+  }
+
+  showMedia(updateUrl);
+
+  document.querySelector('.viewer-top button').focus();
+
+}
+
+function showMedia(updateUrl = true) {
+
+  const file = mediaItems[mediaIndex];
+
+  if (!file) return;
+
+    if (updateUrl) {
+    history.replaceState(
+      history.state,
+      '',
+      makeUrl(file.id)
+    );
+  }
+
+  document.getElementById('viewerTitle').textContent =
+    file.name;
+
+  document.getElementById('counter').textContent =
+    (mediaIndex + 1) + ' / ' + mediaItems.length;
+
+
+
+  const preview = new URL(
+    'https://drive.google.com/file/d/' +
+    encodeURIComponent(file.id) + '/preview'
+  );
+
+  if (file.resourceKey) {
+    preview.searchParams.set(
+      'resourcekey',
+      file.resourceKey
+    );
+  }
+
+  document.getElementById('mediaFrame').src =
+    preview.toString();
+
+  document.getElementById('prevButton').disabled =
+    mediaIndex === 0;
+
+  document.getElementById('nextButton').disabled =
+    mediaIndex === mediaItems.length - 1;
+
+}
+
+function nextMedia() {
+
+  if (mediaIndex < mediaItems.length - 1) {
+    mediaIndex++;
+    showMedia();
+  }
+
+}
+
+function previousMedia() {
+
+  if (mediaIndex > 0) {
+    mediaIndex--;
+    showMedia();
+  }
+
+}
+
+function closeViewer(updateUrl = true) {
+
+  if (updateUrl) {
+    returnTo(makeUrl());
+  }
+
+  document.getElementById('viewer')
+    .classList.remove('active');
+
+  document.getElementById('mediaFrame').src =
+    'about:blank';
+
+  document.body.style.overflow = '';
+
+  if (document.fullscreenElement) {
+    document.exitFullscreen().catch(() => {});
+  }
+
+  if (lastFocused) {
+    lastFocused.focus();
+  }
+
+}
+
+async function toggleFullscreen() {
+
+  const viewer = document.getElementById('viewer');
+
+  try {
+
+    if (document.fullscreenElement) {
+
+      await document.exitFullscreen();
+
+    } else if (viewer.requestFullscreen) {
+
+      await viewer.requestFullscreen();
+
+    }
+
+  } catch (error) {
+    // Il visualizzatore rimane aperto normalmente.
+  }
+
+}
+
+/* TASTIERA COMPUTER */
+
+document.addEventListener('keydown', event => {
+
+  if (!document.getElementById('viewer')
+      .classList.contains('active')) return;
+
+  if (event.key === 'ArrowRight') nextMedia();
+  if (event.key === 'ArrowLeft') previousMedia();
+  if (event.key === 'Escape') closeViewer();
+
+});
+
+/* SCORRIMENTO SMARTPHONE */
+
+let touchStartX = 0;
+let touchStartY = 0;
+
+const swipeZones = [
+  document.getElementById('swipeArea'),
+  document.getElementById('viewerControls')
+];
+
+swipeZones.forEach(zone => {
+
+  zone.addEventListener('touchstart', event => {
+
+    touchStartX = event.changedTouches[0].screenX;
+    touchStartY = event.changedTouches[0].screenY;
+
+  }, { passive: true });
+
+  zone.addEventListener('touchend', event => {
+
+    const dx =
+      event.changedTouches[0].screenX - touchStartX;
+
+    const dy =
+      event.changedTouches[0].screenY - touchStartY;
+
+    if (Math.abs(dy) > Math.abs(dx)) return;
+
+    if (dx < -50) nextMedia();
+    if (dx > 50) previousMedia();
+
+  }, { passive: true });
+
+});
+
+/* URL DINAMICI E CONDIVISIONE */
+
+let loadedPath = '';
+let routeVersion = 0;
+
+function makeUrl(fileId = '', folders = stack) {
+
+  const url = new URL(window.location.href);
+
+  url.search = '';
+  url.hash = '';
+
+  if (folders.length > 1) {
+
+    url.searchParams.set(
+      'path',
+      folders.map(f => f.id).join(',')
+    );
+
+  }
+
+  if (fileId) {
+    url.searchParams.set('file', fileId);
+  }
+
+  return url.toString();
+
+}
+
+function pushUrl(url) {
+
+  if (url === window.location.href) return;
+
+  history.pushState(
+    { from: window.location.href },
+    '',
+    url
+  );
+
+}
+
+function returnTo(url) {
+
+  if (history.state?.from === url) {
+
+    history.back();
+
+  } else {
+
+    history.replaceState(null, '', url);
+    restoreFromUrl();
+
+  }
+
+}
+
+/* APERTURA DEI LINK CONDIVISI */
+
+async function restoreFromUrl() {
+
+  const version = ++routeVersion;
+
+  const params = new URLSearchParams(
+    window.location.search
+  );
+
+  const ids = (
+    params.get('path') || ROOT_ID
+  ).split(',');
+
+  const fileId = params.get('file');
+
+  const main = document.querySelector('main');
+
+  closeViewer(false);
+
+  main.inert = true;
+
+  try {
+
+    if (
+      ids[0] !== ROOT_ID ||
+      ids.length > 30 ||
+      new Set(ids).size !== ids.length ||
+      ids.some(id => !/^[a-zA-Z0-9_-]+$/.test(id))
+    ) {
+      throw new Error('Percorso non valido');
+    }
+
+    const targetPath = ids.join(',');
+
+    if (loadedPath !== targetPath) {
+
+      stack = [
+        { id: ROOT_ID, name: 'Narni' }
+      ];
+
+      let success = await loadFolder();
+
+      if (version !== routeVersion) return;
+      if (!success) return;
+
+      for (let i = 1; i < ids.length; i++) {
+
+        const folder = items.find(f =>
+          f.id === ids[i] &&
+          f.mimeType === FOLDER_TYPE
+        );
+
+        if (!folder) {
+          throw new Error('Cartella non disponibile');
+        }
+
+        stack.push({
+          id: folder.id,
+          name: folder.name
+        });
+
+        success = await loadFolder();
+
+        if (version !== routeVersion) return;
+        if (!success) return;
+
+      }
+
+    }
+
+    if (fileId) {
+
+      const file = items.find(f =>
+        f.id === fileId && isMedia(f)
+      );
+
+      if (file) {
+
+        openViewer(file, false);
+
+      } else {
+
+        document.getElementById('status').textContent =
+          'Il file condiviso non è più disponibile.';
+
+      }
+
+    }
+
+  } catch (error) {
+
+    if (version !== routeVersion) return;
+
+    document.getElementById('status').textContent =
+      'Errore: ' + error.message;
+
+  } finally {
+
+    if (version === routeVersion) {
+      main.inert = false;
+    }
+
+  }
+
+}
+
+/* PULSANTE CONDIVIDI */
+
+async function shareFile() {
+
+  const file = mediaItems[mediaIndex];
+
+  if (!file) return;
+
+  const url = makeUrl(file.id);
+
+  if (navigator.share) {
+
+    try {
+
+      await navigator.share({
+        title: file.name,
+        url: url
+      });
+
+      return;
+
+    } catch (error) {
+
+      if (error.name === 'AbortError') return;
+
+    }
+
+  }
+
+  try {
+
+    await navigator.clipboard.writeText(url);
+
+    alert('Link copiato negli appunti!');
+
+  } catch (error) {
+
+    window.prompt('Copia questo link:', url);
+
+  }
+
+}
+
+/* TASTO INDIETRO DEL BROWSER */
+
+window.addEventListener(
+  'popstate',
+  restoreFromUrl
+);
+
+/* AVVIO DEL SITO */
+
+restoreFromUrl();
+
+</script>
+
+</body>
+</html>
